@@ -1,13 +1,13 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { boolean, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { drizzle } from 'drizzle-orm/libsql';
+import { createClient } from '@libsql/client';
+import { integer, text, sqliteTable } from 'drizzle-orm/sqlite-core';
 import { and, eq, ilike } from 'drizzle-orm';
 
-const frameworks = pgTable('frameworks', {
-    id: serial('id').primaryKey().notNull(),
+const frameworks = sqliteTable('frameworks', {
+    id: integer().primaryKey({ autoIncrement: true }),
     name: text('name').notNull(),
     description: text('description').notNull(),
-    isPoop: boolean('ispoop').notNull()
+    isPoop: integer('ispoop', { mode: 'boolean' }).notNull()
 });
 
 /**
@@ -27,8 +27,8 @@ const frameworks = pgTable('frameworks', {
 
 class Database {
     constructor() {
-        const queryClient = postgres("postgres://admin:admin@0.0.0.0:5432/palooza");
-        this.db = drizzle(queryClient);
+        const client = createClient({ url: 'file:../test.db' });
+        this.db = drizzle(client);
     }
 
     /**
