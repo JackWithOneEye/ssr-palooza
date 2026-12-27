@@ -1,76 +1,58 @@
 import "server-only";
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import { boolean, pgTable, serial, text } from "drizzle-orm/pg-core";
-import { and, eq, ilike } from "drizzle-orm";
+import postgres from "postgres";
+import { cache } from "react";
 
-const frameworks = pgTable('frameworks', {
-    id: serial('id').primaryKey().notNull(),
-    name: text('name').notNull(),
-    description: text('description').notNull(),
-    isPoop: boolean('ispoop').notNull()
-});
+export type Framework = {
+  id: number;
+  name: string;
+  description: string;
+  isPoop: boolean;
+};
 
-export type Framework = typeof frameworks.$inferSelect;
+export type FrameworkInput = Omit<Framework, "id">;
 
-export type FrameworksQueryParams = Partial<{
-    orderBy: 'id' | 'name';
-    filter: Partial<{
-        name: string
-        description: string;
-        isPoop: boolean;
-    }>
-}>;
+export type FrameworksQuery = {
+  orderBy: "id" | "name";
+  name?: string;
+  description?: string;
+  isPoop?: boolean;
+};
 
-class Database {
-    private db;
+const sql = postgres(
+  process.env.DATABASE_URL ?? "postgres://admin:admin@127.0.0.1:5432/palooza",
+);
 
-    constructor() {
-        const queryClient = postgres("postgres://admin:admin@0.0.0.0:5432/palooza");
-        this.db = drizzle(queryClient);
-    }
+const columns = sql`id, name, description, ispoop AS "isPoop"`;
 
-    async createFramework(framework: typeof frameworks.$inferInsert) {
-        const returning = await this.db.insert(frameworks).values(framework).returning();
-        return returning[0];
-    }
-
-    async deleteFramework(id: number) {
-        return this.db.delete(frameworks).where(eq(frameworks.id, id)).returning();
-    }
-
-    async getFrameworks({ orderBy = 'name', filter = {} }: FrameworksQueryParams) {
-        const filters = [];
-        if (!!filter.name) {
-            filters.push(ilike(frameworks.name, `%${filter.name}%`))
-        }
-        if (!!filter.description) {
-            filters.push(ilike(frameworks.description, `%${filter.description}%`))
-        }
-        if (typeof filter.isPoop === 'boolean') {
-            filters.push(eq(frameworks.isPoop, filter.isPoop))
-        }
-
-        return this.db.select().from(frameworks).orderBy(frameworks[orderBy]).where(and(...filters));
-    }
-
-    async getFramework(id: number) {
-        const found = await this.db.select().from(frameworks).where(eq(frameworks.id, id));
-        return found[0] as Framework | undefined;
-    }
-
-    async updateFramework(id: number, framework: typeof frameworks.$inferInsert) {
-        const returning = await this.db.update(frameworks).set(framework).where(eq(frameworks.id, id)).returning();
-        return returning[0];
-    }
+export function getFrameworks({ orderBy, name, description, isPoop }: FrameworksQuery) {
+  return sql<Framework[]>`
+    SELECT ${columns} FROM frameworks
+    WHERE true
+    ${name ? sql`AND strpos(lower(name), lower(${name})) > 0` : sql``}
+    ${description ? sql`AND strpos(lower(description), lower(${description})) > 0` : sql``}
+    ${isPoop === undefined ? sql`` : sql`AND ispoop = ${isPoop}`}
+    ORDER BY ${orderBy === "id" ? sql`id` : sql`lower(name), id`}`;
 }
 
-// @ts-expect-error
-const database: Database = globalThis.database ?? new Database();
+export const getFramework = cache(async (id: number) => {
+  const [framework] = await sql<Framework[]>`SELECT ${columns} FROM frameworks WHERE id = ${id}`;
+  return framework;
+});
 
-export default database;
+export async function createFramework({ name, description, isPoop }: FrameworkInput) {
+  const [{ id }] = await sql<{ id: number }[]>`
+    INSERT INTO frameworks (name, description, ispoop)
+    VALUES (${name}, ${description}, ${isPoop})
+    RETURNING id`;
+  return id;
+}
 
-if (process.env.NODE_ENV !== "production") {
-    // @ts-expect-error
-    globalThis.database = database;
+export async function updateFramework(id: number, { name, description, isPoop }: FrameworkInput) {
+  await sql`
+    UPDATE frameworks SET name = ${name}, description = ${description}, ispoop = ${isPoop}
+    WHERE id = ${id}`;
+}
+
+export async function deleteFramework(id: number) {
+  await sql`DELETE FROM frameworks WHERE id = ${id}`;
 }

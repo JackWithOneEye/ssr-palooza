@@ -1,20 +1,27 @@
+import { saveFramework } from "../actions";
 import FrameworkForm from "@/lib/components/framework-form";
 import Card from "@/lib/components/ui/card";
 import PanelHeader from "@/lib/components/ui/panel-header";
-import WorkflowPanel from "@/lib/workflow/workflow-panel";
-import CreateFormActions from "./create-form-actions";
+import { toSearch, type SearchParams } from "@/lib/query";
 
-export default function NewFrameworkPage() {
+export default async function NewFrameworkPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const search = toSearch(await searchParams);
   return (
-    <WorkflowPanel label="New Framework" path="/frameworks/new">
-      <Card>
-        <Card.Header>
-          <PanelHeader>New Framework</PanelHeader>
-        </Card.Header>
-        <Card.Body>
-          <FrameworkForm footerActions={<CreateFormActions />}></FrameworkForm>
-        </Card.Body>
-      </Card>
-    </WorkflowPanel>
+    <Card label="New Framework">
+      <Card.Header>
+        <PanelHeader>New Framework</PanelHeader>
+      </Card.Header>
+      <Card.Body>
+        <FrameworkForm
+          action={saveFramework.bind(null, null, search)}
+          values={{ name: "", description: "", isPoop: false }}
+          cancelHref="/frameworks"
+        />
+      </Card.Body>
+    </Card>
   );
 }

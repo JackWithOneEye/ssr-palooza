@@ -1,8 +1,17 @@
-export default function Card({ children }: { children: React.ReactNode }) {
+export default function Card({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
-    <div className="w-full bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-900 dark:border-gray-700 max-w-screen-md flex-1 flex flex-col">
+    <section
+      aria-label={label}
+      className="panel w-full max-w-(--breakpoint-md) flex-1 bg-white border border-gray-200 rounded-lg shadow-sm dark:bg-gray-900 dark:border-gray-700 flex flex-col"
+    >
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -11,9 +20,7 @@ function CardHeader({ children }: { children: React.ReactNode }) {
 }
 
 function CardBody({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="flex flex-col flex-auto overflow-auto">{children}</main>
-  );
+  return <div className="flex flex-col flex-auto overflow-auto">{children}</div>;
 }
 
 function CardFooter({ children }: { children: React.ReactNode }) {

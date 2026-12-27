@@ -1,44 +1,35 @@
+import { saveFramework } from "../../actions";
 import Card from "@/lib/components/ui/card";
 import PanelHeader from "@/lib/components/ui/panel-header";
-import WorkflowPanel from "@/lib/workflow/workflow-panel";
-import { getFramework } from "../get-framework";
-import { Route } from "next";
-import { Suspense } from "react";
-import LoadingFramework from "../loading-framework";
-import EditFormActions from "./edit-form-actions";
 import FrameworkForm from "@/lib/components/framework-form";
+import { getFramework } from "@/lib/db";
+import { parseId, toSearch, type SearchParams } from "@/lib/query";
+import { notFound } from "next/navigation";
 
 export default async function EditFrameworkPage({
-  params: { id },
+  params,
+  searchParams,
 }: {
-  params: { id: number };
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
 }) {
-  return (
-    <WorkflowPanel
-      label="Edit Framework"
-      path={`/frameworks/${id}/edit` as Route}
-    >
-      <Suspense fallback={<LoadingFramework />}>
-        <EditFramework id={id} />
-      </Suspense>
-    </WorkflowPanel>
-  );
-}
-
-async function EditFramework({ id }: { id: number }) {
-  const framework = await getFramework(id);
+  const id = parseId((await params).id);
+  const framework = id && (await getFramework(id));
+  if (!framework) notFound();
 
   return (
-    <Card>
+    <Card label="Edit Framework">
       <Card.Header>
         <PanelHeader>{framework.name}</PanelHeader>
       </Card.Header>
       <Card.Body>
         <FrameworkForm
-          id={framework.id}
-          framework={framework}
-          footerActions={<EditFormActions id={framework.id} />}
-        ></FrameworkForm>
+          key={framework.id}
+          action={saveFramework.bind(null, framework.id, toSearch(await searchParams))}
+          values={{ name: framework.name, description: framework.description, isPoop: framework.isPoop }}
+          cancelHref={`/frameworks/${framework.id}`}
+          edited={{ id: framework.id, name: framework.name }}
+        />
       </Card.Body>
     </Card>
   );

@@ -1,21 +1,15 @@
 "use client";
 
-import { Route } from "next";
+import type { Route } from "next";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import type { ComponentProps } from "react";
 
-type WorkflowLinkProps<RouteType> = Parameters<typeof Link<RouteType>>[0] & {
-  children: React.ReactNode;
-};
-
-export default function WorkflowLink<RouteType>({
+/** A link inside /frameworks that keeps the query string. */
+export default function WorkflowLink({
   href,
-  children,
-}: WorkflowLinkProps<RouteType>) {
-  const searchParams = useSearchParams();
-  const query: Record<string, string> = {};
-  for (const [key, value] of searchParams.entries()) {
-    query[key] = value;
-  }
-  return <Link href={{ pathname: href as Route, query }}>{children}</Link>;
+  ...rest
+}: Omit<ComponentProps<typeof Link>, "href"> & { href: string }) {
+  const search = useSearchParams().toString();
+  return <Link href={(search ? `${href}?${search}` : href) as Route} {...rest} />;
 }

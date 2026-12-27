@@ -1,9 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-    // output: 'export'
-    experimental: {
-        typedRoutes: true
-    }
-}
+  output: "standalone",
+  typedRoutes: true,
+};
 
-module.exports = nextConfig
+module.exports = nextConfig;

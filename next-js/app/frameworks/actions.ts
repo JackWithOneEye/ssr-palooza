@@ -1,53 +1,55 @@
 "use server";
 
-import database, { FrameworksQueryParams } from "@/lib/db";
-import { delay } from "@/lib/delay";
-import { revalidatePath } from "next/cache";
+import * as database from "@/lib/db";
+import { parseId } from "@/lib/query";
+import type { Route } from "next";
+import { refresh, revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 
-export async function getFrameworks(params: FrameworksQueryParams) {
-    const result = await delay(database.getFrameworks(params), 0);
-    return result;
+export type FormState = {
+  error?: string;
+  values: database.FrameworkInput;
+};
+
+const safeSearch = (search: string) => (search.startsWith("?") ? search : "");
+
+/** Creates the item when `id` is null, or updates it, and opens its detail panel. */
+export async function saveFramework(
+  id: number | null,
+  search: string,
+  _previous: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const values = {
+    name: String(formData.get("name") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim(),
+    isPoop: formData.has("isPoop"),
+  };
+  if (!values.name || !values.description) {
+    return {
+      error: "Name and description are required.",
+      values: {
+        name: String(formData.get("name") ?? ""),
+        description: String(formData.get("description") ?? ""),
+        isPoop: values.isPoop,
+      },
+    };
+  }
+  if (id === null) {
+    id = await database.createFramework(values);
+  } else if (parseId(String(id))) {
+    await database.updateFramework(id, values);
+  }
+  revalidatePath("/frameworks", "layout");
+  redirect(`/frameworks/${id}${safeSearch(search)}` as Route);
 }
 
-export async function createFramework(_prev: { message: string, id?: number }, formData: FormData) {
-    let id: number;
-    try {
-        const framework = await database.createFramework({
-            name: formData.get("name")?.toString() ?? "",
-            description: formData.get("description")?.toString() ?? "",
-            isPoop: !!formData.get("isPoop"),
-        });
-        id = framework.id;
-    } catch (e) {
-        console.warn(e)
-        return { message: 'error' }
-    }
-    revalidatePath("/frameworks");
-    return { message: 'done', id };
-}
-
-export async function deleteFramework(_prev: { message: string }, formData: FormData) {
-    try {
-        const id = parseInt(formData.get("id")!.toString(), 10)
-        await database.deleteFramework(id);
-    } catch (e) {
-        return { message: 'error' }
-    }
-    revalidatePath("/frameworks");
-    return { message: 'done' };
-}
-
-export async function updateFramework(_prev: { message: string }, formData: FormData) {
-    try {
-        const id = parseInt(formData.get("id")!.toString(), 10)
-        await database.updateFramework(id, {
-            name: formData.get("name")?.toString() ?? "",
-            description: formData.get("description")?.toString() ?? "",
-            isPoop: !!formData.get("isPoop"),
-        });
-    } catch (e) {
-        return { message: 'error' };
-    }
-    revalidatePath("/frameworks");
-    return { message: "done" };
+/** Deletes the item, and closes its panel when `leave` is set. */
+export async function deleteFramework(id: number, search: string, leave: boolean) {
+  if (parseId(String(id))) await database.deleteFramework(id);
+  if (leave) {
+    revalidatePath("/frameworks", "layout");
+    redirect(`/frameworks${safeSearch(search)}` as Route);
+  }
+  refresh();
 }

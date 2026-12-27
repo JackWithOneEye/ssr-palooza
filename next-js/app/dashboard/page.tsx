@@ -2,14 +2,14 @@ import Link from "next/link";
 
 export default function Dashboard() {
   return (
-    <div className="flex flex-1 gap-x-4 gap-y-4 overflow-auto p-4 items-center justify-center w-full">
+    <main className="flex flex-1 items-center justify-center gap-4 overflow-auto p-4">
       <ul className="list-disc list-inside">
-        <li className="border-l-4 border-transparent data-[active]:border-sky-500 hover:dark:bg-gray-700">
+        <li className="border-l-4 border-transparent hover:bg-gray-200 dark:hover:bg-gray-700">
           <Link className="cursor-pointer ml-1" href="/frameworks">
             Frameworks
           </Link>
         </li>
       </ul>
-    </div>
+    </main>
   );
 }

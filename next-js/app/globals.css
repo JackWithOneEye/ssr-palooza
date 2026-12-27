@@ -1,31 +1,46 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
+/*
+  Tailwind CSS v4 changed the default border color to `currentcolor` and the
+  button cursor to `default`. These styles keep the v3 look.
+*/
+@layer base {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    color-scheme: light dark;
+  }
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+/* Only the last panel's heading is underlined. */
+.panel:last-of-type .panel-header {
+  @apply border-sky-500;
 }
 
-[data-panel-depth='0'] .panel-header {
-	@apply border-sky-500;
+.menu {
+  translate: -100% 0;
+  transition:
+    translate 400ms,
+    overlay 400ms allow-discrete,
+    display 400ms allow-discrete;
+}
+
+.menu[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .menu[open] {
+    translate: -100% 0;
+  }
 }
