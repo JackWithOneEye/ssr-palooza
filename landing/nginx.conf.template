@@ -1,0 +1,15 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+
+  # index.html links to the local ports. Replace them when the apps have other addresses.
+  sub_filter_once off;
+  sub_filter "http://localhost:3001" "${HTMX_URL}";
+  sub_filter "http://localhost:3002" "${LEPTOS_URL}";
+  sub_filter "http://localhost:3003" "${NEXT_URL}";
+  sub_filter "http://localhost:3004" "${NUXT_URL}";
+  sub_filter "http://localhost:3005" "${QWIK_URL}";
+  sub_filter "http://localhost:3006" "${REACT_ROUTER_URL}";
+  sub_filter "http://localhost:3007" "${SVELTE_KIT_URL}";
+  add_header Cache-Control no-cache;
+}

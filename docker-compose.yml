@@ -1,16 +1,88 @@
-version: "3.8"
+x-frontend: &frontend
+  environment:
+    DATABASE_URL: postgres://admin:admin@postgres:5432/palooza
+  depends_on:
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
 services:
+  landing:
+    image: nginx:1.31-alpine
+    environment:
+      HTMX_URL: ${HTMX_URL:-http://localhost:3001}
+      LEPTOS_URL: ${LEPTOS_URL:-http://localhost:3002}
+      NEXT_URL: ${NEXT_URL:-http://localhost:3003}
+      NUXT_URL: ${NUXT_URL:-http://localhost:3004}
+      QWIK_URL: ${QWIK_URL:-http://localhost:3005}
+      REACT_ROUTER_URL: ${REACT_ROUTER_URL:-http://localhost:3006}
+      SVELTE_KIT_URL: ${SVELTE_KIT_URL:-http://localhost:3007}
+    ports:
+      - "8080:80"
+    volumes:
+      - ./landing/index.html:/usr/share/nginx/html/index.html:ro
+      - ./landing/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+    restart: unless-stopped
+
+  htmx-rust:
+    <<: *frontend
+    build: ./htmx-rust
+    ports:
+      - "3001:3000"
+
+  leptos-actix:
+    <<: *frontend
+    build: ./leptos-actix
+    ports:
+      - "3002:3000"
+
+  next-js:
+    <<: *frontend
+    build: ./next-js
+    ports:
+      - "3003:3000"
+
+  nuxt:
+    <<: *frontend
+    build: ./nuxt
+    ports:
+      - "3004:3000"
+
+  qwik:
+    <<: *frontend
+    build: ./qwik
+    ports:
+      - "3005:3000"
+
+  remix:
+    <<: *frontend
+    build: ./remix
+    ports:
+      - "3006:3000"
+
+  svelte-kit:
+    <<: *frontend
+    build: ./svelte-kit
+    ports:
+      - "3007:3000"
+
   postgres:
-    image: postgres:13
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: palooza
     ports:
-      - '5432:5432'
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - ./init_db.sh:/docker-entrypoint-initdb.d/init_db.sh
-      - db:/var/lib/postgresql/data
+      - ./init_db.sh:/docker-entrypoint-initdb.d/init_db.sh:ro
+      - db:/var/lib/postgresql
+    healthcheck:
+      # The TCP check fails while the image still runs init_db.sh.
+      test: pg_isready -h 127.0.0.1 -U admin -d palooza
+      interval: 2s
+      retries: 30
+    restart: unless-stopped
 
 volumes:
   db:

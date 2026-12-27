@@ -39,9 +39,9 @@ wait_steps() {
 }
 
 databases() {
-  if ! command -v pg_ctlcluster >/dev/null || ! command -v sqlite3 >/dev/null; then
+  if ! command -v pg_ctlcluster >/dev/null || ! docker compose version >/dev/null 2>&1; then
     sudo apt-get update -qq
-    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends postgresql sqlite3
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends postgresql docker-compose-plugin
   fi
 
   local version cluster
@@ -59,13 +59,10 @@ databases() {
     (cd / && "${as_postgres[@]}" -c "CREATE DATABASE palooza OWNER admin")
   fi
 
-  # The init scripts drop the table first, so only run them when it is missing.
+  # The init script drops the table first, so only run it when it is missing.
   export PGHOST=127.0.0.1 PGPASSWORD=admin POSTGRES_USER=admin POSTGRES_DB=palooza
   if [ -z "$(psql -U admin -d palooza -tAc "SELECT to_regclass('frameworks')")" ]; then
     ./init_db.sh
-  fi
-  if [ -z "$(sqlite3 test.db "SELECT 1 FROM sqlite_master WHERE name = 'frameworks'")" ]; then
-    ./init_sqlite.sh
   fi
 
   # With fsync off, only a clean stop is safe to snapshot. .agents/resume starts it again.
@@ -123,6 +120,7 @@ step next-js npm_install next-js
 step nuxt bun_install nuxt
 step qwik bun_install qwik
 step remix bun_install remix
+step e2e npm_install e2e
 wait_steps
 
 . "$HOME/.cargo/env"

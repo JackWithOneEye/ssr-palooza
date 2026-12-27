@@ -7,7 +7,7 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
     id SERIAL PRIMARY KEY,
     name TEXT NOT NULL,
     description TEXT NOT NULL,
-    isPoop BOOLEAN
+    isPoop BOOLEAN NOT NULL DEFAULT false
   );
 
   INSERT INTO frameworks(name, description, isPoop)

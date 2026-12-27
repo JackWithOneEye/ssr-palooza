@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Builds and starts docker-compose.yml in an orb and opens a portal for every app.
+# The landing page then links to the portals instead of localhost.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+portal() { amp orb portal "$1" --name "$2" --title "$3" 2>/dev/null | grep -oE 'https://[^ ]+' | head -n 1 | sed 's,/$,,'; }
+
+HTMX_URL=$(portal 3001 htmx-rust htmx)
+LEPTOS_URL=$(portal 3002 leptos-actix Leptos)
+NEXT_URL=$(portal 3003 next-js Next.js)
+NUXT_URL=$(portal 3004 nuxt Nuxt)
+QWIK_URL=$(portal 3005 qwik Qwik)
+REACT_ROUTER_URL=$(portal 3006 remix 'React Router')
+SVELTE_KIT_URL=$(portal 3007 svelte-kit SvelteKit)
+# The orb's own Postgres keeps port 5432 for apps that run outside Compose.
+POSTGRES_PORT=${POSTGRES_PORT:-5433}
+export HTMX_URL LEPTOS_URL NEXT_URL NUXT_URL QWIK_URL REACT_ROUTER_URL SVELTE_KIT_URL POSTGRES_PORT
+
+sudo systemctl start docker
+# One build at a time: seven parallel builds need more memory than an orb has.
+for app in htmx-rust leptos-actix next-js nuxt qwik remix svelte-kit; do
+  sudo -E docker compose build "$app"
+done
+sudo -E docker compose up --detach --wait --remove-orphans
+
+echo "Landing page: $(portal 8080 landing SSR-PALOOZA)"
