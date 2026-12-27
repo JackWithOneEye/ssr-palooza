@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Starts Postgres after an orb boots or wakes. Does nothing when it is already running.
+set -euo pipefail
+
+read -r version cluster _ < <(pg_lsclusters -h)
+sudo systemctl start "postgresql@$version-$cluster"
+pg_isready -q -h 127.0.0.1 -t 5

@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: toolchains, databases, dependencies and a first Rust build.
+# Safe to run again; anything already in place is kept.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo=$PWD
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+
+CARGO_LEPTOS_VERSION=0.3.14
+
+names=()
+pids=()
+
+# Run a step in the background, keeping its output together in the setup log.
+step() {
+  local name=$1
+  shift
+  (
+    start=$SECONDS
+    trap 'echo "== $name: exit $?, $((SECONDS - start))s"' EXIT
+    set -e
+    "$@"
+  ) >"$logs/$name" 2>&1 &
+  names+=("$name")
+  pids+=($!)
+}
+
+wait_steps() {
+  local failed=0 i
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}" || failed=1
+    cat "$logs/${names[$i]}"
+  done
+  names=()
+  pids=()
+  return "$failed"
+}
+
+databases() {
+  if ! command -v pg_ctlcluster >/dev/null || ! command -v sqlite3 >/dev/null; then
+    sudo apt-get update -qq
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends postgresql sqlite3
+  fi
+
+  local version cluster
+  read -r version cluster _ < <(pg_lsclusters -h)
+  printf '%s\n' 'fsync = off' 'synchronous_commit = off' 'full_page_writes = off' |
+    sudo tee "/etc/postgresql/$version/$cluster/conf.d/orb.conf" >/dev/null
+  sudo systemctl restart "postgresql@$version-$cluster"
+
+  # Same role, password and database as docker-compose.yml.
+  local as_postgres=(sudo -u postgres psql -v ON_ERROR_STOP=1 -tA)
+  if [ -z "$(cd / && "${as_postgres[@]}" -c "SELECT 1 FROM pg_roles WHERE rolname = 'admin'")" ]; then
+    (cd / && "${as_postgres[@]}" -c "CREATE ROLE admin LOGIN SUPERUSER PASSWORD 'admin'")
+  fi
+  if [ -z "$(cd / && "${as_postgres[@]}" -c "SELECT 1 FROM pg_database WHERE datname = 'palooza'")" ]; then
+    (cd / && "${as_postgres[@]}" -c "CREATE DATABASE palooza OWNER admin")
+  fi
+
+  # The init scripts drop the table first, so only run them when it is missing.
+  export PGHOST=127.0.0.1 PGPASSWORD=admin POSTGRES_USER=admin POSTGRES_DB=palooza
+  if [ -z "$(psql -U admin -d palooza -tAc "SELECT to_regclass('frameworks')")" ]; then
+    ./init_db.sh
+  fi
+  if [ -z "$(sqlite3 test.db "SELECT 1 FROM sqlite_master WHERE name = 'frameworks'")" ]; then
+    ./init_sqlite.sh
+  fi
+
+  # With fsync off, only a clean stop is safe to snapshot. .agents/resume starts it again.
+  sudo systemctl stop "postgresql@$version-$cluster"
+}
+
+rust_toolchain() {
+  if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
+    curl --compressed --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs |
+      sh -s -- -y --profile minimal --default-toolchain none
+  fi
+  . "$HOME/.cargo/env"
+  if ! rustup component list --toolchain nightly --installed 2>/dev/null | grep -q '^clippy'; then
+    rustup toolchain install nightly --profile minimal --no-self-update \
+      --component clippy,rustfmt --target wasm32-unknown-unknown
+  fi
+
+  if [ "$(cargo-leptos --version 2>/dev/null)" != "cargo-leptos $CARGO_LEPTOS_VERSION" ]; then
+    local name dir
+    name=cargo-leptos-$(uname -m)-unknown-linux-gnu
+    dir=$(mktemp -d)
+    curl --compressed -sSfL -o "$dir/$name.tar.gz" \
+      "https://github.com/leptos-rs/cargo-leptos/releases/download/v$CARGO_LEPTOS_VERSION/$name.tar.gz"
+    curl --compressed -sSfL -o "$dir/$name.tar.gz.sha256" \
+      "https://github.com/leptos-rs/cargo-leptos/releases/download/v$CARGO_LEPTOS_VERSION/$name.tar.gz.sha256"
+    (cd "$dir" && sha256sum -c "$name.tar.gz.sha256" && tar -xzf "$name.tar.gz")
+    install -m 755 "$dir/$name/cargo-leptos" "$HOME/.cargo/bin/cargo-leptos"
+    rm -rf "$dir"
+  fi
+}
+
+pnpm_install() { cd "$repo/$1" && pnpm install --frozen-lockfile; }
+bun_install() { cd "$repo/$1" && bun install --frozen-lockfile; }
+# Unlike "npm ci", this keeps a node_modules that already matches the lockfile.
+npm_install() { cd "$repo/$1" && npm install --no-save --no-audit --no-fund; }
+
+# Compile dependencies once, so later builds only rebuild the app itself.
+build_htmx() {
+  cd "$repo/htmx-rust"
+  npm run build:all
+  cargo build --locked
+}
+build_leptos() {
+  cd "$repo/leptos-actix"
+  npx tailwindcss -i input.css -o style/output.css
+  cargo leptos build --bin-cargo-args=--locked --lib-cargo-args=--locked
+}
+
+step databases databases
+step rust-toolchain rust_toolchain
+step htmx-rust pnpm_install htmx-rust
+step leptos-actix pnpm_install leptos-actix
+step svelte-kit pnpm_install svelte-kit
+step next-js npm_install next-js
+step nuxt bun_install nuxt
+step qwik bun_install qwik
+step remix bun_install remix
+wait_steps
+
+. "$HOME/.cargo/env"
+step build-htmx-rust build_htmx
+step build-leptos-actix build_leptos
+wait_steps
+
+echo "== setup finished in ${SECONDS}s"
