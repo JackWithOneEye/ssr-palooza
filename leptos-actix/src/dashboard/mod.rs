@@ -1,13 +1,13 @@
-use leptos::*;
-use leptos_router::*;
+use leptos::prelude::*;
+use leptos_router::components::A;
 
 #[component]
 pub fn Dashboard() -> impl IntoView {
     view! {
-        <div class="flex items-center justify-center w-full">
+        <div class="flex flex-1 items-center justify-center p-4">
             <ul class="list-disc list-inside">
-                <li class="border-l-4 border-transparent data-[active]:border-sky-500 hover:dark:bg-gray-700">
-                    <A class="cursor-pointer ml-1" href="/frameworks">
+                <li class="border-l-4 border-transparent hover:bg-slate-200 dark:hover:bg-gray-700">
+                    <A attr:class="cursor-pointer ml-1" href="/frameworks">
                         "Frameworks"
                     </A>
                 </li>

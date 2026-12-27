@@ -1,39 +1,12 @@
-#![feature(result_flattening)]
-
 pub mod app;
 mod components;
 mod dashboard;
-pub mod database;
+mod database;
 mod frameworks;
-use cfg_if::cfg_if;
 
-cfg_if! {
-  if #[cfg(feature = "ssr")] {
-    use database::Database;
-    use std::sync::{Arc, RwLock};
-
-    #[derive(Clone, Debug)]
-    pub struct AppState {
-        pub db: Arc<RwLock<Database>>,
-    }
-  }
-}
-
-cfg_if! {
-if #[cfg(feature = "hydrate")] {
-
-  use wasm_bindgen::prelude::wasm_bindgen;
-
-    #[wasm_bindgen]
-    pub fn hydrate() {
-      use app::*;
-      use leptos::*;
-
-      console_error_panic_hook::set_once();
-
-      leptos::mount_to_body(move || {
-          view! {  <App/> }
-      });
-    }
-}
+#[cfg(feature = "hydrate")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn hydrate() {
+    console_error_panic_hook::set_once();
+    leptos::mount::hydrate_body(app::App);
 }

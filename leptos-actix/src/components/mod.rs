@@ -1,4 +1,4 @@
-use leptos::*;
+use leptos::prelude::*;
 
 #[slot]
 pub struct CardHeader {
@@ -17,27 +17,21 @@ pub struct CardFooter {
 
 #[component]
 pub fn Card(
+    label: &'static str,
     #[prop(optional)] header: Option<CardHeader>,
     body: CardBody,
     #[prop(optional)] footer: Option<CardFooter>,
 ) -> impl IntoView {
-    let header_slot = if let Some(h) = header {
-        view! {  <header class="flex items-center gap-4 p-4">{(h.children)()}</header> }.into_view()
-    } else {
-        ().into_view()
-    };
+    let header_slot = header
+        .map(|h| view! {  <header class="flex items-center gap-4 p-4">{(h.children)()}</header> });
 
-    let footer_slot = if let Some(f) = footer {
-        view! {  <footer class="flex justify-end p-4">{(f.children)()}</footer> }.into_view()
-    } else {
-        ().into_view()
-    };
+    let footer_slot = footer.map(|f| view! {  <footer class="p-4">{(f.children)()}</footer> });
 
     view! {
-        <div class="w-full bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-900 dark:border-gray-700 max-w-screen-md flex-1 flex flex-col">
+        <section aria-label=label class="w-full bg-white border border-gray-200 rounded-lg shadow-sm dark:bg-gray-900 dark:border-gray-700 max-w-(--breakpoint-md) flex-1 flex flex-col">
             {header_slot}
-            <main class="flex flex-col flex-auto overflow-auto">{(body.children)()}</main>
+            <div class="flex flex-col flex-auto overflow-auto">{(body.children)()}</div>
             {footer_slot}
-        </div>
+        </section>
     }
 }
