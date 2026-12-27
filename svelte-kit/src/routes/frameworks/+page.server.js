@@ -1,19 +1,16 @@
-import database from '$lib/server/db';
+import { deleteFramework, parseId } from '#lib/server/db.js';
 import { error, redirect } from '@sveltejs/kit';
 
-/** @type {import('./$types').PageServerLoad} */
-export async function load() {
-    return {};
-};
-
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-    delete: async ({ request }) => {
-        const formData = await request.formData();
-        const id = formData.get('id')?.toString();
-        if (!id) {
-            error(400);
-        }
-        await database.deleteFramework(parseInt(id, 10));
-        redirect(303, `/frameworks`);
-    },
+	delete: async ({ request, url }) => {
+		const id = parseId((await request.formData()).get('id')?.toString());
+		if (!id) {
+			error(404, 'Framework not found');
+		}
+		await deleteFramework(id);
+		const search = new URLSearchParams(url.search);
+		search.delete('/delete');
+		redirect(303, search.size ? `/frameworks?${search}` : '/frameworks');
+	}
 };

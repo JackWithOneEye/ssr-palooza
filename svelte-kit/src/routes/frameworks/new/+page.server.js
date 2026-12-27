@@ -1,19 +1,15 @@
-import database from '$lib/server/db';
+import { createFramework } from '#lib/server/db.js';
+import { readFramework } from '#lib/server/form.js';
 import { redirect } from '@sveltejs/kit';
 
-/** @type {import('./$types').PageServerLoad} */
-export async function load() {
-    return {};
-};
-
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-    create: async ({ request }) => {
-        const body = await request.formData();
-        const framework = await database.createFramework({
-            name: body.get('name')?.toString() ?? '',
-            description: body.get('description')?.toString() ?? '',
-            isPoop: !!body.get('isPoop')
-        });
-        redirect(303, `/frameworks/${framework.id}`);
-    }
+	default: async ({ request, url }) => {
+		const { framework, failure } = await readFramework(request);
+		if (failure) {
+			return failure;
+		}
+		const created = await createFramework(framework);
+		redirect(303, `/frameworks/${created.id}${url.search}`);
+	}
 };

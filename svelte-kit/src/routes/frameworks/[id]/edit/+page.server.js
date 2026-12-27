@@ -1,27 +1,19 @@
-import database from '$lib/server/db';
+import { parseId, updateFramework } from '#lib/server/db.js';
+import { readFramework } from '#lib/server/form.js';
 import { error, redirect } from '@sveltejs/kit';
 
-/** @type {import('./$types').PageServerLoad} */
-export async function load({ params }) {
-    const id = parseInt(params.id);
-    const framework = await database.getFramework(id);
-    if (!framework) {
-        redirect(307, '/frameworks');
-    }
-    return { framework };
-}
-
+/** @satisfies {import('./$types').Actions} */
 export const actions = {
-    update: async ({ params, request }) => {
-        const body = await request.formData();
-        const framework = await database.updateFramework(parseInt(params.id), {
-            name: body.get('name')?.toString() ?? '',
-            description: body.get('description')?.toString() ?? '',
-            isPoop: !!body.get('isPoop')
-        });
-        if (!framework) {
-            error(404)
-        }
-        redirect(303, `/frameworks/${params.id}`);
-    },
+	default: async ({ params, request, url }) => {
+		const { framework, failure } = await readFramework(request);
+		if (failure) {
+			return failure;
+		}
+		const id = parseId(params.id);
+		const updated = id && (await updateFramework(id, framework));
+		if (!updated) {
+			error(404, 'Framework not found');
+		}
+		redirect(303, `/frameworks/${updated.id}${url.search}`);
+	}
 };

@@ -1,19 +1,43 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-@layer components {
-	.btn-primary {
-		@apply rounded-sm px-4 py-2 bg-sky-500 hover:bg-sky-600;
+/*
+  Tailwind CSS v4 changed the default border color to `currentcolor` and the
+  button cursor to `default`. These styles keep the v3 look.
+*/
+@layer base {
+	*,
+	::after,
+	::before,
+	::backdrop,
+	::file-selector-button {
+		border-color: var(--color-gray-200, currentcolor);
 	}
-	.btn-secondary {
-		@apply rounded-sm px-4 py-2 text-sky-500 border border-sky-500 hover:text-sky-600 hover:border-sky-600;
-	}
-	.btn-warning {
-		@apply rounded-sm px-4 py-2 border border-red-400 text-red-400 hover:border-red-500 hover:text-red-500;
+
+	button:not(:disabled) {
+		cursor: pointer;
 	}
 }
 
-[data-panel-depth='0'] .panel-header {
+@utility btn-primary {
+	@apply rounded-xs px-4 py-2 text-white bg-sky-700 hover:bg-sky-800 disabled:opacity-50;
+}
+
+@utility btn-secondary {
+	@apply rounded-xs px-4 py-2 border text-sky-700 border-sky-700 hover:text-sky-900 hover:border-sky-900 dark:text-sky-400 dark:border-sky-400 dark:hover:text-sky-300 dark:hover:border-sky-300;
+}
+
+@utility btn-warning {
+	@apply rounded-xs px-4 py-2 border text-red-700 border-red-700 hover:text-red-900 hover:border-red-900 dark:text-red-400 dark:border-red-400 dark:hover:text-red-300 dark:hover:border-red-300 disabled:opacity-50;
+}
+
+@utility btn-small {
+	@apply px-2 py-1 text-sm;
+}
+
+@utility field {
+	@apply p-1 outline-hidden border-solid border rounded-md border-zinc-400 bg-zinc-50 hover:bg-zinc-100 focus:bg-white focus:border-sky-600 dark:border-white dark:bg-slate-800 dark:hover:bg-slate-700 dark:focus:bg-slate-700 dark:focus:border-sky-400;
+}
+
+section:last-of-type .panel-header {
 	@apply border-sky-500;
 }

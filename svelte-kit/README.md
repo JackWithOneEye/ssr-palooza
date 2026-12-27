@@ -1,38 +1,16 @@
-# create-svelte
+# LISTS! in SvelteKit
 
-Everything you need to build a Svelte project, powered by [`create-svelte`](https://github.com/sveltejs/kit/tree/master/packages/create-svelte).
-
-## Creating a project
-
-If you're seeing this, you've probably already done this step. Congrats!
+SvelteKit 3 with Svelte 5, built with `@sveltejs/adapter-node`. Data lives in the Postgres `frameworks` table; the server reads `DATABASE_URL` at start (default `postgres://admin:admin@127.0.0.1:5432/palooza`).
 
 ```bash
-# create a new project in the current directory
-npm create svelte@latest
-
-# create a new project in my-app
-npm create svelte@latest my-app
+pnpm install
+pnpm dev          # development server
+pnpm build        # production build in build/
+pnpm start        # serves the build with server.js on port 3000
+pnpm check        # svelte-check with TypeScript 7
+pnpm lint         # prettier and eslint
 ```
 
-## Developing
+`server.js` wraps the adapter's handler. With `PROTOCOL_HEADER=x-forwarded-proto` and `HOST_HEADER=x-forwarded-host` (set in the `Dockerfile`) it takes the origin from a TLS proxy's headers, and requests without them are treated as plain HTTP, so SvelteKit's form origin check passes in both cases.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```bash
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://kit.svelte.dev/docs/adapters) for your target environment.
+The end-to-end tests are in `../e2e`.

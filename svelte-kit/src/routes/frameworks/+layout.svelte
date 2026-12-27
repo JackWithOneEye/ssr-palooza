@@ -1,123 +1,147 @@
 <script>
-	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import { page } from '$app/stores';
+	import { applyAction, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { setContext } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { fade } from 'svelte/transition';
-	import Card from '$lib/components/ui/Card.svelte';
-	import Modal from '$lib/components/ui/Modal.svelte';
-	import WorkflowPanel from '$lib/components/WorkflowPanel.svelte';
-	import Menu from '$lib/components/ui/Menu.svelte';
-	import PanelHeader from '$lib/components/PanelHeader.svelte';
+	import PanelHeader from '#lib/components/PanelHeader.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import Modal from '#lib/components/ui/Modal.svelte';
 
 	let { data, children } = $props();
 
-	let frameworks = $derived(data.frameworks);
-	let selectedFrameworkId = $derived(parseInt($page.params.id));
+	let search = $derived(page.url.search);
+	/** @type {number | undefined} */
+	let openId = $derived(page.data.framework?.id);
+	let filterOpen = $derived(page.route.id === '/frameworks/filter');
+	let deleteAction = $derived(`/frameworks?/delete${search.replace('?', '&')}`);
 
-	/** @type {{ open: () => Promise<string | undefined>; }} */
+	/** @type {Modal} */
 	let modal;
+	/** @type {{ id: number; name: string } | undefined} */
+	let pending = $state();
+	let deleting = $state(false);
 
-	/** @type {import('@sveltejs/kit').SubmitFunction}*/
-	async function confirmDeleteFramework({ cancel }) {
-		const returnValue = await modal.open();
-		if (returnValue !== 'delete') {
-			cancel();
-		}
+	/** @param {{ id: number; name: string }} framework */
+	function confirmDelete(framework) {
+		pending = framework;
+		modal.open();
 	}
 
-	setContext('confirmDeleteFramework', confirmDeleteFramework);
+	setContext('confirmDelete', confirmDelete);
 
-	/** @param {number} id */
-	function toggleDetails(id) {
-		if (selectedFrameworkId === id) {
-			goto('/frameworks');
-			return;
-		}
-		goto(`/frameworks/${id}`);
+	/** @type {import('$app/forms').SubmitFunction} */
+	function submitDelete() {
+		deleting = true;
+		const leavesOpenItem = pending?.id !== openId;
+		return async ({ result }) => {
+			modal.close();
+			if (result.type === 'redirect' && leavesOpenItem) {
+				await invalidateAll();
+			} else {
+				await applyAction(result);
+			}
+			deleting = false;
+		};
 	}
 </script>
 
-<WorkflowPanel routeId="/frameworks">
-	<Card>
-		{#snippet header()}
-			<PanelHeader>Frameworks</PanelHeader>
-			<div class="flex-1 flex justify-end">
-				<button class="btn-primary" onclick={() => goto('/frameworks/new')}>ADD</button>
-			</div>
-		{/snippet}
-		{#snippet body()}
-			<div class="flex flex-col h-full">
-				<div
-					class="static flex-1 overflow-auto border-t border-b border-solid dark:border-slate-50"
-				>
-					{#each frameworks as { id, name, description, isPoop } (id)}
-						<div
-							class="transition-colors"
-							class:bg-slate-700={selectedFrameworkId === id}
-							tabindex="0"
-							role="link"
-							onclick={() => toggleDetails(id)}
-							onkeydown={({ code }) => code === 'Enter' && toggleDetails(id)}
-							transition:fade={{ duration: 100 }}
-							animate:flip={{ duration: 100 }}
-						>
-							<div class="flex border-solid border-b dark:border-slate-400 cursor-pointer p-4">
-								<div class="flex flex-1 flex-col">
-									<div class="flex gap-1">
-										<div class="font-bold">{name}</div>
-										{#if isPoop}
-											<span>&#x1F4A9;</span>
-										{/if}
-									</div>
-									<div class="pt-1 text-xs text-slate-400">{description}</div>
-								</div>
-								<Menu>
-									<div class="flex flex-col gap-2">
-										<button
-											class="btn-primary p-1"
-											onclick={(e) => {
-												e.stopPropagation();
-												e.preventDefault();
-												goto(`/frameworks/${id}/edit`);
-											}}>EDIT</button
-										>
-										<form
-											method="POST"
-											action="/frameworks?/delete"
-											use:enhance={confirmDeleteFramework}
-										>
-											<input type="hidden" hidden name="id" value={id} />
-											<button class="btn-warning p-1" onclick={(e) => e.stopPropagation()}
-												>DELETE</button
-											>
-										</form>
-									</div>
-								</Menu>
-							</div>
-						</div>
-					{/each}
-				</div>
-			</div>
-		{/snippet}
-		{#snippet footer()}
-			<span>{frameworks.length} loaded frameworks</span>
-		{/snippet}
-	</Card>
-</WorkflowPanel>
-{@render children()}
-
-<Modal bind:this={modal}>
+<Card label="Frameworks">
 	{#snippet header()}
-		<span>Delete Framework?</span>
-	{/snippet}
-	<span>You sure?</span>
-	{#snippet footer()}
-		<div class="flex justify-end">
-			<button class="btn-warning mr-4" value="delete">Delete</button>
-			<!-- svelte-ignore a11y_autofocus -->
-			<button class="btn-primary" autofocus value="cancel">Cancel</button>
+		<PanelHeader>Frameworks</PanelHeader>
+		<div class="flex-1 flex justify-end gap-4">
+			<a
+				class="btn-secondary"
+				href={filterOpen ? `/frameworks${search}` : `/frameworks/filter${search}`}
+				aria-label="Filter"
+				title="Filter"
+			>
+				F
+			</a>
+			<a class="btn-primary" href="/frameworks/new{search}">ADD</a>
 		</div>
 	{/snippet}
+	{#snippet body()}
+		<ul class="flex-1 overflow-auto border-t border-zinc-300 dark:border-slate-50">
+			{#each data.frameworks as { id, name, description, isPoop } (id)}
+				{const current = $derived(openId === id)}
+				<li
+					class={[
+						'flex items-center gap-2 pr-4 border-b border-zinc-200 dark:border-slate-400 transition-colors',
+						{ selected: current }
+					]}
+					data-framework-id={id}
+					transition:fade={{ duration: 100 }}
+					animate:flip={{ duration: 100 }}
+				>
+					<a
+						class="flex flex-1 flex-col p-4"
+						href={current ? `/frameworks${search}` : `/frameworks/${id}${search}`}
+						aria-current={current ? 'true' : undefined}
+					>
+						<span class="flex gap-1">
+							<span class="font-bold">{name}</span>
+							{#if isPoop}
+								<span>&#x1F4A9;</span>
+							{/if}
+						</span>
+						<span class="description pt-1 text-xs">{description}</span>
+					</a>
+					<a class="btn-primary btn-small" href="/frameworks/{id}/edit{search}">EDIT</a>
+					<button
+						type="button"
+						class="btn-warning btn-small"
+						disabled={deleting}
+						onclick={() => confirmDelete({ id, name })}
+					>
+						DELETE
+					</button>
+				</li>
+			{/each}
+		</ul>
+	{/snippet}
+	{#snippet footer()}
+		<span>
+			{data.frameworks.length}
+			{data.frameworks.length === 1 ? 'framework' : 'frameworks'} loaded
+		</span>
+	{/snippet}
+</Card>
+{@render children()}
+
+<Modal bind:this={modal} title="Delete framework?">
+	<p>Delete <strong>{pending?.name}</strong>?</p>
+	{#snippet footer()}
+		<form
+			class="flex justify-end gap-4"
+			method="POST"
+			action={deleteAction}
+			{@attach enhance(submitDelete)}
+		>
+			<input type="hidden" name="id" value={pending?.id} />
+			<button class="btn-warning" disabled={deleting}>Delete</button>
+			<!-- svelte-ignore a11y_autofocus -->
+			<button type="button" class="btn-primary" autofocus onclick={() => modal.close()}>
+				Cancel
+			</button>
+		</form>
+	{/snippet}
 </Modal>
+
+<style lang="postcss">
+	@reference "../../app.css";
+
+	li:hover {
+		@apply bg-zinc-50 dark:bg-zinc-700/40;
+	}
+	li.selected {
+		@apply bg-sky-100 dark:bg-slate-700;
+	}
+	.description {
+		@apply text-slate-600 dark:text-slate-400;
+	}
+	.selected .description {
+		@apply dark:text-slate-300;
+	}
+</style>

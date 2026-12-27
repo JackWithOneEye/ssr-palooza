@@ -8,8 +8,6 @@
 	let { children } = $props();
 </script>
 
-<h5
-	class="panel-header mb-2 pb-1 border-b-4 border-transparent text-2xl font-bold tracking-tight text-white"
->
+<h2 class="panel-header mb-2 pb-1 border-b-4 border-transparent text-2xl font-bold tracking-tight">
 	{@render children()}
-</h5>
+</h2>

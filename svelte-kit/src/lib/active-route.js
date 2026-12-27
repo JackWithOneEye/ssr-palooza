@@ -7,5 +7,5 @@
  * @returns {ActiveRoute}
  */
 export function makeActiveRoute(path, routeId, title) {
-    return { path, routeId, title }
+	return { path, routeId, title };
 }
