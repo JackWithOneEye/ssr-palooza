@@ -1,8 +1,6 @@
-import { Slot, component$ } from "@builder.io/qwik";
+import { Slot, component$ } from "@qwik.dev/core";
 
-export interface WorkflowPanelProps {}
-
-export const WorkflowPanel = component$<WorkflowPanelProps>(() => {
+export const WorkflowPanel = component$(() => {
   return (
     <div class="contents">
       <Slot />

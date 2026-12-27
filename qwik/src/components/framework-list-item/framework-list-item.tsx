@@ -1,6 +1,8 @@
-import { component$ } from "@builder.io/qwik";
-import { Link } from "@builder.io/qwik-city";
+import { component$, useContext } from "@qwik.dev/core";
+import { Link, useLocation } from "@qwik.dev/router";
 import type { Framework } from "~/lib/db";
+import { DeletingContext } from "~/lib/deleting";
+import { Button, buttonClass } from "../button/button";
 
 export interface FrameworkListItemProps {
   framework: Framework;
@@ -9,28 +11,49 @@ export interface FrameworkListItemProps {
 
 export const FrameworkListItem = component$<FrameworkListItemProps>(
   ({ framework, selected }) => {
-    const href = selected ? "/frameworks" : `/frameworks/${framework.id}`;
+    const deleting = useContext(DeletingContext);
+    const loc = useLocation();
+    const search = loc.url.search;
     return (
-      <Link href={href}>
-        <div
-          class={{
-            "transition-colors": true,
-            "bg-indigo-900": selected,
-          }}
+      <div
+        data-framework-id={framework.id}
+        class={{
+          "flex items-center gap-2 border-b border-indigo-100 pr-4 transition-colors dark:border-white": true,
+          "bg-indigo-100 dark:bg-indigo-900": selected,
+          "hover:bg-indigo-50 dark:hover:bg-indigo-900/40": !selected,
+        }}
+      >
+        <Link
+          class="flex flex-1 flex-col p-4"
+          href={
+            selected
+              ? `/frameworks${search}`
+              : `/frameworks/${framework.id}${search}`
+          }
+          aria-current={selected ? "true" : undefined}
         >
-          <div class="flex cursor-pointer border-b border-white p-4 shadow">
-            <div class="flex flex-1 flex-col">
-              <div class="flex gap-1">
-                <div class="font-bold">{framework.name}</div>
-                {framework.isPoop && <span>&#x1F4A9;</span>}
-              </div>
-              <div class="pt-1 text-xs text-stone-300">
-                {framework.description}
-              </div>
-            </div>
-          </div>
-        </div>
-      </Link>
+          <span class="flex gap-1">
+            <span class="font-bold">{framework.name}</span>
+            {framework.isPoop && <span>&#x1F4A9;</span>}
+          </span>
+          <span class="pt-1 text-xs text-slate-600 dark:text-stone-300">
+            {framework.description}
+          </span>
+        </Link>
+        <Link
+          class={buttonClass("primary", true)}
+          href={`/frameworks/${framework.id}/edit${search}`}
+        >
+          EDIT
+        </Link>
+        <Button
+          variant="warning"
+          small
+          onClick$={() => (deleting.value = framework)}
+        >
+          DELETE
+        </Button>
+      </div>
     );
   },
 );

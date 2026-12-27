@@ -1,11 +1,20 @@
-import { Slot, component$ } from "@builder.io/qwik";
+import { Slot, component$ } from "@qwik.dev/core";
 
-export interface PanelHeaderProps {}
+export interface PanelHeaderProps {
+  /** The header of the last open panel is underlined. */
+  last?: boolean;
+}
 
-export const PanelHeader = component$<PanelHeaderProps>(() => {
+export const PanelHeader = component$<PanelHeaderProps>(({ last }) => {
   return (
-    <h5 class="panel-header mb-2 border-b-4 border-transparent pb-1 text-2xl font-bold tracking-tight text-white">
+    <h2
+      class={{
+        "mb-2 border-b-4 pb-1 text-2xl font-bold tracking-tight text-indigo-950 transition-colors dark:text-white": true,
+        "border-indigo-600 dark:border-indigo-400": last,
+        "border-transparent": !last,
+      }}
+    >
       <Slot />
-    </h5>
+    </h2>
   );
 });

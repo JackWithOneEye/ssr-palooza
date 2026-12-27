@@ -1,3 +1,4 @@
-import { component$ } from "@builder.io/qwik";
+import { component$ } from "@qwik.dev/core";
+import { Breadcrumbs } from "~/components/breadcrumbs/breadcrumbs";
 
-export default component$(() => null);
+export default component$(() => <Breadcrumbs />);

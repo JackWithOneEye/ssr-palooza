@@ -1,47 +1,49 @@
-import { component$ } from "@builder.io/qwik";
-import { Link, useLocation } from "@builder.io/qwik-city";
+import { component$ } from "@qwik.dev/core";
+import { Link, useLocation } from "@qwik.dev/router";
 
-interface Breadcrumb {
-  label: string;
-  url: string;
+export interface BreadcrumbsProps {
+  current?: string;
 }
 
-export interface BreadcrumbsProps {}
-
-export const Breadcrumbs = component$<BreadcrumbsProps>(() => {
-  const location = useLocation();
-  const breadcrumbs = location.url.pathname
-    .split("/")
-    .filter(Boolean)
-    .reduce<Breadcrumb[]>((acc, segment, index, array) => {
-      const url = `/${array.slice(0, index + 1).join("/")}`;
-      const label = segment.charAt(0).toUpperCase() + segment.slice(1);
-      acc.push({ label, url });
-      return acc;
-    }, []);
-  const last = breadcrumbs.length - 1;
+export const Breadcrumbs = component$<BreadcrumbsProps>(({ current }) => {
+  const loc = useLocation();
   return (
-    <div class="flex flex-none gap-4 overflow-auto p-4">
-      <Breadcrumb label={"HOME"} path="/" end={breadcrumbs.length === 0} />
-      {breadcrumbs.map(({ label, url }, i) => (
-        <Breadcrumb key={url} label={label} path={url} end={i === last} />
-      ))}
-    </div>
-  );
-});
-
-const Breadcrumb = component$<{
-  label: string;
-  path: string;
-  end?: boolean;
-}>(({ label, path, end }) => {
-  if (end) {
-    return <span class="font-bold">{label}</span>;
-  }
-  return (
-    <>
-      <Link href={path}>{label}</Link>
-      <span>{">"}</span>
-    </>
+    <nav
+      aria-label="Breadcrumbs"
+      class="absolute inset-x-0 top-0 overflow-auto p-4"
+    >
+      <ol class="flex gap-4">
+        <li class="flex gap-4">
+          <Link class="hover:underline" href="/dashboard">
+            Home
+          </Link>
+          <span aria-hidden="true">{">"}</span>
+        </li>
+        {current ? (
+          <>
+            <li class="flex gap-4">
+              <Link
+                class="hover:underline"
+                href={`/frameworks${loc.url.search}`}
+              >
+                Frameworks
+              </Link>
+              <span aria-hidden="true">{">"}</span>
+            </li>
+            <li>
+              <span class="font-bold" aria-current="page">
+                {current}
+              </span>
+            </li>
+          </>
+        ) : (
+          <li>
+            <span class="font-bold" aria-current="page">
+              Frameworks
+            </span>
+          </li>
+        )}
+      </ol>
+    </nav>
   );
 });

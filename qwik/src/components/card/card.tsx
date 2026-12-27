@@ -1,22 +1,27 @@
-import { Slot, component$, useStyles$ } from "@builder.io/qwik";
+import { Slot, component$, useStyles$ } from "@qwik.dev/core";
 
-export interface CardProps {}
+export interface CardProps {
+  label: string;
+}
 
-export const Card = component$<CardProps>(() => {
+export const Card = component$<CardProps>(({ label }) => {
   useStyles$(CSS);
   return (
-    <div class="flex w-full max-w-screen-md flex-1 flex-col rounded-lg border border-indigo-900 bg-indigo-950 shadow">
+    <section
+      aria-label={label}
+      class="flex w-full max-w-(--breakpoint-md) flex-1 flex-col rounded-lg border border-indigo-200 bg-white shadow-sm dark:border-indigo-900 dark:bg-indigo-950"
+    >
       <header class="card-header flex items-center gap-4 p-4">
         <Slot name="header" />
       </header>
 
-      <main class="flex flex-auto flex-col overflow-auto">
+      <div class="flex flex-auto flex-col overflow-auto">
         <Slot />
-      </main>
+      </div>
       <footer class="card-footer p-4">
         <Slot name="footer" />
       </footer>
-    </div>
+    </section>
   );
 });
 

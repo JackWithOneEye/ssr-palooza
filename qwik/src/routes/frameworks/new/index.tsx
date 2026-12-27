@@ -1,47 +1,59 @@
-import { component$ } from "@builder.io/qwik";
-import { Form, Link, routeAction$, useNavigate } from "@builder.io/qwik-city";
-import { Button } from "~/components/button/button";
+import { component$ } from "@qwik.dev/core";
+import { Form, Link, routeAction$, useLocation } from "@qwik.dev/router";
+import { Button, buttonClass } from "~/components/button/button";
+import { Breadcrumbs } from "~/components/breadcrumbs/breadcrumbs";
 import { Card } from "~/components/card/card";
 import { FrameworkForm } from "~/components/framework-form/framework-form";
 import { PanelHeader } from "~/components/panel-header/panel-header";
 import { WorkflowPanel } from "~/components/workflow-panel/workflow-panel";
 import database from "~/lib/db";
+import { blankMessage, listSearch, parseForm } from "~/lib/params";
+import { useFrameworks } from "../layout";
 
-export const useCreateFramework = routeAction$(async (data) => {
-  const created = await database.createFramework({
-    name: typeof data.name === "string" ? data.name : "",
-    description: typeof data.description === "string" ? data.description : "",
-    isPoop: !!data.isPoop,
-  });
-
-  return created;
-});
+export const useCreateFramework = routeAction$(
+  async (data, { url, redirect, fail }) => {
+    const { form, framework } = parseForm(data);
+    if (!framework) {
+      return fail(422, { message: blankMessage, form });
+    }
+    const created = await database.createFramework(framework);
+    throw redirect(303, `/frameworks/${created.id}${listSearch(url)}`);
+  },
+  { invalidate: [useFrameworks] },
+);
 
 export default component$(() => {
   const action = useCreateFramework();
-  const nav = useNavigate();
+  const loc = useLocation();
 
   return (
-    <WorkflowPanel label="New Frmmework" path="/frameworks/new">
-      <Card>
-        <PanelHeader q:slot="header">New Framework</PanelHeader>
-        <Form
-          class="contents"
-          action={action}
-          onSubmitCompleted$={async ({ detail: { value } }) => {
-            await nav(`/frameworks/${value.id}`);
-          }}
-        >
-          <FrameworkForm>
-            <div class="flex gap-4" q:slot="footerActions">
-              <Link href="/frameworks">
-                <Button variant="secondary">CANCEL</Button>
-              </Link>
-              <Button variant="primary">SAVE</Button>
-            </div>
-          </FrameworkForm>
-        </Form>
-      </Card>
-    </WorkflowPanel>
+    <>
+      <Breadcrumbs current="New Framework" />
+      <WorkflowPanel>
+        <Card label="New Framework">
+          <PanelHeader q:slot="header" last>
+            New Framework
+          </PanelHeader>
+          <Form class="contents" action={action}>
+            <FrameworkForm
+              framework={action.value?.form}
+              error={action.value?.message}
+            >
+              <div class="flex gap-4" q:slot="footerActions">
+                <Link
+                  class={buttonClass("secondary")}
+                  href={`/frameworks${loc.url.search}`}
+                >
+                  CANCEL
+                </Link>
+                <Button variant="primary" disabled={action.isRunning}>
+                  SAVE
+                </Button>
+              </div>
+            </FrameworkForm>
+          </Form>
+        </Card>
+      </WorkflowPanel>
+    </>
   );
 });
