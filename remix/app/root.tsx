@@ -1,50 +1,45 @@
-import type { LinksFunction } from "@remix-run/node";
-import {
-  Link,
-  Links,
-  LiveReload,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-} from "@remix-run/react";
-import { cssBundleHref } from "@remix-run/css-bundle";
+import { Link, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import Menu from "lib/Menu";
+import type { Route } from "./+types/root";
+import stylesheet from "./tailwind.css?url";
 
-import styles from "./tailwind.css";
+export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: stylesheet }];
 
-export const links: LinksFunction = () => [
-  { rel: "stylesheet", href: styles },
-  ...(cssBundleHref ? [{ rel: "stylesheet", href: cssBundleHref }] : []),
+export const meta: Route.MetaFunction = () => [
+  { title: "LISTS!" },
+  { name: "description", content: "just lists" },
 ];
 
-export default function App() {
+export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
-        <title>LISTS!</title>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
       </head>
-      <body className="dark">
-        <div className="h-screen flex flex-col">
-          <nav className="flex items-center px-1 py-2 border-b-2">
+      <body>
+        <div className="flex h-screen flex-col">
+          <header className="flex items-center bg-card px-1 py-2 shadow-sm">
             <div className="basis-1/3">
-              <button className="rounded-sm px-2 py-2">MENU</button>
+              <Menu />
             </div>
             <div className="flex basis-1/3 justify-center">
-              <Link className="text-2xl font-bold tracking-tight mx-2" to="/">
+              <Link className="mx-2 text-2xl font-bold tracking-tight" to="/">
                 LISTS!
               </Link>
             </div>
-          </nav>
-          <Outlet />
+          </header>
+          {children}
         </div>
         <ScrollRestoration />
         <Scripts />
-        <LiveReload />
       </body>
     </html>
   );
+}
+
+export default function App() {
+  return <Outlet />;
 }

@@ -1,95 +1,57 @@
-import { LoaderFunctionArgs, defer } from "@remix-run/node";
-import { Await, Link, useLoaderData, useNavigation } from "@remix-run/react";
-import DetailFallback from "lib/DetailFallback";
+import { data, Link, useLocation } from "react-router";
 import database from "lib/db.server";
-import { delay } from "lib/delay.server";
-import Defer from "lib/ui/defer";
-// import PanelHeader from "lib/ui/PanelHeader";
+import { parseId } from "lib/id";
+import NotFoundPanel from "lib/NotFoundPanel";
 import { buttonVariants } from "lib/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "lib/ui/card";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "lib/ui/card";
 import { Checkbox } from "lib/ui/checkbox";
-import { Input } from "lib/ui/input";
 import { Label } from "lib/ui/label";
-import { Textarea } from "lib/ui/textarea";
-import { Suspense } from "react";
+import type { Route } from "./+types/frameworks.$id";
 
-export async function loader({ params }: LoaderFunctionArgs) {
-  return defer({
-    framework: delay(database.getFramework(parseInt(params.id!, 10)), 1000),
-  });
+export const handle = { breadcrumb: "Framework" };
+
+export async function loader({ params }: Route.LoaderArgs) {
+  const id = parseId(params.id);
+  const framework = (id && (await database.getFramework(id))) || null;
+  return data({ framework }, { status: framework ? 200 : 404 });
 }
 
-export default function FrameworkDetail() {
-  const { framework } = useLoaderData<typeof loader>();
-  const { state } = useNavigation();
+export default function FrameworkDetail({ loaderData: { framework } }: Route.ComponentProps) {
+  const { search } = useLocation();
+  if (!framework) return <NotFoundPanel />;
   return (
-    <Suspense fallback={<DetailFallback />}>
-      <Await resolve={framework}>
-        {(framework) => (
-          <div className="relative max-w-screen-md flex-1">
-            {state === "loading" && (
-              <Defer>
-                <div className="absolute z-50 w-full h-full">
-                  <DetailFallback />
-                </div>
-              </Defer>
-            )}
-            <Card className="flex flex-col h-full w-full">
-              <CardHeader>
-                <CardTitle className="flex flex-row justify-between items-center">
-                  {framework.name}
-                  <Link
-                    className={buttonVariants()}
-                    to={`/frameworks/edit/${framework.id}`}
-                  >
-                    EDIT
-                  </Link>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col overflow-auto h-full">
-                <div className="flex flex-col flex-1 gap-6 overflow-auto">
-                  <div className="pointer-events-none grid p-1 items-center gap-2">
-                    <Label htmlFor="name">Name</Label>
-                    <Input
-                      type="text"
-                      id="name"
-                      value={framework.name}
-                      readOnly
-                    />
-                  </div>
-                  <div className="pointer-events-none grid p-1 items-center gap-2">
-                    <Label htmlFor="description">Description</Label>
-                    <Textarea
-                      id="description"
-                      rows={4}
-                      value={framework.description}
-                      readOnly
-                    />
-                  </div>
-                  <div className="pointer-events-none flex p-1 items-center space-x-2">
-                    <Checkbox id="isPoop" checked={framework.isPoop} />
-                    <Label htmlFor="isPoop">&#x1F4A9;?</Label>
-                  </div>
-                </div>
-              </CardContent>
-              <CardFooter className="flex justify-end">
-                <Link
-                  className={buttonVariants({ variant: "outline" })}
-                  to="/frameworks"
-                >
-                  BACK
-                </Link>
-              </CardFooter>
-            </Card>
+    <Card aria-label="Framework">
+      <CardHeader>
+        <CardTitle>{framework.name}</CardTitle>
+        <div className="flex flex-1 justify-end">
+          <Link className={buttonVariants()} to={`/frameworks/${framework.id}/edit${search}`}>
+            EDIT
+          </Link>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-1 flex-col gap-6 overflow-auto px-4">
+          <div className="flex flex-col justify-between gap-2">
+            <div className="font-semibold">Name</div>
+            <div className="rounded-md border border-input p-1">{framework.name}</div>
           </div>
-        )}
-      </Await>
-    </Suspense>
+          <div className="flex flex-col justify-between gap-2">
+            <div className="font-semibold">Description</div>
+            <div className="h-26 overflow-auto rounded-md border border-input p-1 whitespace-pre-line">
+              {framework.description}
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-xl">
+            <Checkbox id="isPoop" checked={framework.isPoop} disabled />
+            <Label htmlFor="isPoop">&#x1F4A9;?</Label>
+          </div>
+        </div>
+      </CardContent>
+      <CardFooter className="flex justify-end">
+        <Link className={buttonVariants({ variant: "outline" })} to={`/frameworks${search}`}>
+          BACK
+        </Link>
+      </CardFooter>
+    </Card>
   );
 }
