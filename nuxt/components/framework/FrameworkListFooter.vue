@@ -1,8 +1,7 @@
 <script setup lang="ts">
-const store = useFrameworksStore();
-await useAsyncData('frameworks', () => store.fetchFrameworks());
+defineProps<{ count: number }>();
 </script>
 
 <template>
-  <span>{{ store.frameworks.length }} frameworks loaded</span>
+  <span>{{ count }} {{ count === 1 ? 'framework' : 'frameworks' }} loaded</span>
 </template>

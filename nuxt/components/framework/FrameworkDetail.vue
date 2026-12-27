@@ -1,18 +1,19 @@
 <script setup lang="ts">
-const { id } = defineProps<{ id: string }>()
-const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
+const { framework } = defineProps<{ framework: Framework }>();
+const filter = useFilter();
 </script>
 
 <template>
-  <UCard v-if="framework">
+  <UCard>
     <template #header>
       <WorkflowPanelHeader>{{ framework.name }}</WorkflowPanelHeader>
       <div class="flex-1 flex justify-end">
-        <NuxtLink :to="`/frameworks/${id}-edit`">
-          <UButton variant="primary">
-            EDIT
-          </UButton>
-        </NuxtLink>
+        <UButton
+          variant="primary"
+          :to="{ path: `/frameworks/${framework.id}/edit`, query: filter }"
+        >
+          EDIT
+        </UButton>
       </div>
     </template>
     <template #default>
@@ -22,7 +23,7 @@ const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
             <div class="font-semibold">
               Name
             </div>
-            <div class="p-1 border-solid border rounded-md border-white">
+            <div class="p-1 border-solid border rounded-md border-emerald-800 dark:border-white">
               {{ framework.name }}
             </div>
           </div>
@@ -30,7 +31,7 @@ const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
             <div class="font-semibold">
               Description
             </div>
-            <div class="p-1 h-[6.5rem] overflow-auto border-solid border rounded-md border-white">
+            <div class="p-1 h-26 overflow-auto whitespace-pre-line border-solid border rounded-md border-emerald-800 dark:border-white">
               {{ framework.description }}
             </div>
           </div>
@@ -39,7 +40,10 @@ const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
               class="w-8 h-8"
               type="checkbox"
               :checked="framework.isPoop"
-              readonly
+              aria-label="&#x1F4A9;?"
+              aria-readonly="true"
+              tabindex="-1"
+              @click.prevent
             >
             <div class="font-semibold">
               &#x1F4A9;?
@@ -50,11 +54,12 @@ const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
     </template>
     <template #footer>
       <div class="flex justify-end">
-        <NuxtLink to="/frameworks">
-          <UButton variant="secondary">
-            BACK
-          </UButton>
-        </NuxtLink>
+        <UButton
+          variant="secondary"
+          :to="{ path: '/frameworks', query: filter }"
+        >
+          BACK
+        </UButton>
       </div>
     </template>
   </UCard>

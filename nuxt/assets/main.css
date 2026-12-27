@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+  Tailwind CSS v4 changed the default border color to `currentcolor` and the
+  button cursor to `default`. These styles keep the v3 look.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-neutral-100 text-emerald-950 font-sans dark:bg-neutral-950 dark:text-white;
+  }
+}
+
+[data-panel-depth='0'] .panel-header {
+  @apply border-slate-400;
+}
+
+.menu {
+  translate: -100% 0;
+  transition:
+    translate 400ms,
+    overlay 400ms allow-discrete,
+    display 400ms allow-discrete;
+}
+
+.menu[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .menu[open] {
+    translate: -100% 0;
+  }
+}
+
+.menu-item {
+  @apply border-l-4 border-transparent has-aria-[current=page]:border-emerald-500 hover:bg-emerald-200 dark:hover:bg-emerald-800;
+}

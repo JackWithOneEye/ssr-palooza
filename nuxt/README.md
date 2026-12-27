@@ -1,75 +1,19 @@
-# Nuxt 3 Minimal Starter
+# LISTS! in Nuxt 4
 
-Look at the [Nuxt 3 documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
-
-## Setup
-
-Make sure to install the dependencies:
+The app reads `DATABASE_URL` (default `postgres://admin:admin@127.0.0.1:5432/palooza`) and uses the `frameworks` table that `../init_db.sh` creates.
 
 ```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+bun install --frozen-lockfile
+bun run dev        # http://localhost:3000
+bun run build      # production build, including the vue-tsc type check
+bun run typecheck  # TypeScript 7 over the .ts files
+bun run lint
+node .output/server/index.mjs
 ```
 
-## Development Server
-
-Start the development server on `http://localhost:3000`:
+`typescript` is the TypeScript 6 API package (`@typescript/typescript6`), which vue-tsc and typescript-eslint still need; `tsc` is TypeScript 7 (`@typescript/native`).
 
 ```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm run dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
+docker build -t palooza-nuxt .
+docker run -p 3000:3000 -e DATABASE_URL=postgres://admin:admin@host:5432/palooza palooza-nuxt
 ```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm run build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm run preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.

@@ -1,17 +1,16 @@
 <script setup lang="ts">
-const store = useFrameworksStore();
-await useAsyncData('frameworks', () => store.fetchFrameworks());
+defineProps<{ frameworks: Framework[]; selectedId?: number }>();
 </script>
 
 <template>
   <div class="flex flex-col h-full">
-    <div class="static flex-1 overflow-auto border-t border-b border-solid border-emerald-50">
+    <ul class="static flex-1 overflow-auto border-t border-solid border-emerald-800 dark:border-emerald-50">
       <FrameworkListItem
-        v-for="framework in store.frameworks"
+        v-for="framework in frameworks"
         :key="framework.id"
-        :selected="$route.params.id === `${framework.id}`"
+        :selected="selectedId === framework.id"
         :framework="framework"
       />
-    </div>
+    </ul>
   </div>
 </template>

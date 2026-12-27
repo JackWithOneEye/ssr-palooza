@@ -1,63 +1,49 @@
 <script setup lang="ts">
-const { id } = defineProps<{ id: string }>()
-
-const pending = ref(false);
-
-async function submit() {
-    pending.value = true;
-    try {
-        await $fetch(`/api/frameworks/${id as ':id'}`, { method: 'patch', body: framework.value });
-        await refreshNuxtData('frameworks');
-        await navigateTo(`/frameworks/${id}`);
-    } finally {
-        pending.value = false;
-    }
-}
-
-async function doDelete() {
-    pending.value = true;
-    try {
-        await $fetch(`/api/frameworks/${id as ':id'}`, { method: 'delete' });
-        await refreshNuxtData('frameworks');
-        await navigateTo('/frameworks');
-    } finally {
-        pending.value = false;
-    }
-}
-
-const { data: framework } = await useFetch(`/api/frameworks/${id as ':id'}`);
+const { framework: saved } = defineProps<{ framework: Framework }>();
+const { framework, error, pending, submit, formAction } = useFrameworkForm(
+    `/frameworks/${saved.id}/edit`,
+    `/api/frameworks/${saved.id}`,
+    saved,
+);
+const filter = useFilter();
+const deleting = useDeleting();
 </script>
 
 <template>
-  <UCard v-if="framework">
+  <UCard>
     <template #header>
-      <WorkflowPanelHeader>{{ framework.name }}</WorkflowPanelHeader>
+      <WorkflowPanelHeader>{{ saved.name }}</WorkflowPanelHeader>
     </template>
     <template #default>
-      <FrameworkForm v-model="framework">
+      <FrameworkForm
+        v-model="framework"
+        :action="formAction"
+        :error="error"
+        :pending="pending"
+        @submit="submit"
+      >
         <template #footerActions>
           <div class="flex-1">
             <UButton
               variant="warning"
+              type="button"
               :disabled="pending"
-              @click.prevent.stop="doDelete"
+              @click="deleting = saved"
             >
               DELETE
             </UButton>
           </div>
           <div class="flex gap-4">
-            <NuxtLink :to="`/frameworks/${id}`">
-              <UButton
-                variant="secondary"
-                :disabled="pending"
-              >
-                CANCEL
-              </UButton>
-            </NuxtLink>
+            <UButton
+              variant="secondary"
+              :to="{ path: `/frameworks/${saved.id}`, query: filter }"
+            >
+              CANCEL
+            </UButton>
             <UButton
               variant="primary"
+              type="submit"
               :disabled="pending"
-              @click.prevent.stop="submit"
             >
               SAVE
             </UButton>

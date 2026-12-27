@@ -1,14 +1,13 @@
 <script setup lang="ts">
-const { name } = defineProps<{ name: string }>();
-const route = useRoute();
-const depth = computed(() => [...route.matched].reverse().findIndex((m) => m.name === name));
+const { name, last } = defineProps<{ name: string; last?: boolean }>();
 </script>
 
 <template>
-  <div
-    class="contents"
-    :data-panel-depth="depth"
+  <section
+    class="flex w-full max-w-3xl flex-1"
+    :aria-label="name"
+    :data-panel-depth="last ? 0 : 1"
   >
     <slot />
-  </div>
+  </section>
 </template>

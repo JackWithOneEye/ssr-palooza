@@ -1,41 +1,41 @@
 <script setup lang="ts">
 definePageMeta({ name: 'New Framework' });
-const pending = ref(false);
-const framework = ref({ name: '', description: '', isPoop: false });
-
-async function submit() {
-    pending.value = true;
-    try {
-        const result = await $fetch(`/api/frameworks/new`, { method: 'post', body: framework.value });
-        await refreshNuxtData('frameworks');
-        await navigateTo(`/frameworks/${result.id}`);
-    } finally {
-        pending.value = false;
-    }
-}
+const { framework, error, pending, submit, formAction } = useFrameworkForm(
+    '/frameworks/new',
+    '/api/frameworks',
+    { name: '', description: '', isPoop: false },
+);
+const filter = useFilter();
 </script>
 
 <template>
-  <WorkflowPanel name="New Framework">
+  <WorkflowPanel
+    name="New Framework"
+    last
+  >
     <UCard>
       <template #header>
         <WorkflowPanelHeader>New Framework</WorkflowPanelHeader>
       </template>
-      <FrameworkForm v-model="framework">
+      <FrameworkForm
+        v-model="framework"
+        :action="formAction"
+        :error="error"
+        :pending="pending"
+        @submit="submit"
+      >
         <template #footerActions>
           <div class="flex gap-4">
-            <NuxtLink to="/frameworks">
-              <UButton
-                variant="secondary"
-                :disabled="pending"
-              >
-                CANCEL
-              </UButton>
-            </NuxtLink>
+            <UButton
+              variant="secondary"
+              :to="{ path: '/frameworks', query: filter }"
+            >
+              CANCEL
+            </UButton>
             <UButton
               variant="primary"
+              type="submit"
               :disabled="pending"
-              @click.prevent.stop="submit"
             >
               SAVE
             </UButton>
