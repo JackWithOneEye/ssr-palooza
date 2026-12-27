@@ -1,0 +1,43 @@
+<section aria-label="Frameworks" class="card">
+  <div class="flex items-center gap-4 p-4">
+    <h2 class="panel-header" {% if panel == "list" %}tabindex="-1" autofocus{% endif %}>Frameworks</h2>
+    <div class="flex-1 flex justify-end gap-4">
+      {% if panel == "filter" %}
+      <a class="btn-secondary" href="/frameworks{{ query }}" aria-label="Filter" aria-current="page">F</a>
+      {% else %}
+      <a class="btn-secondary" href="/frameworks/filter{{ query }}" aria-label="Filter">F</a>
+      {% endif %}
+      <a class="btn-primary" href="/frameworks/new{{ query }}">ADD</a>
+    </div>
+  </div>
+  <ul class="flex-1 overflow-auto border-t border-solid border-gray-300 dark:border-slate-50">
+    {% for framework in frameworks %}
+    <li data-framework-id="{{ framework.id }}" class="flex items-center gap-2 pr-4 border-b border-gray-300 transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 has-aria-[current=true]:bg-sky-100 dark:border-slate-400 dark:has-aria-[current=true]:bg-gray-700">
+      {% if framework.id == open_id %}
+      <a class="flex flex-1 flex-col p-4" href="/frameworks{{ query }}" aria-current="true">
+      {% else %}
+      <a class="flex flex-1 flex-col p-4" href="/frameworks/{{ framework.id }}{{ query }}">
+      {% endif %}
+        <span class="flex gap-1">
+          <span class="font-bold">{{ framework.name }}</span>
+          {% if framework.is_poop %}<span>&#x1F4A9;</span>{% endif %}
+        </span>
+        <span class="pt-1 text-xs text-slate-600 dark:text-slate-300">{{ framework.description }}</span>
+      </a>
+      <a class="btn-primary btn-small" href="/frameworks/{{ framework.id }}/edit{{ query }}">EDIT</a>
+      <form
+        method="post"
+        action="/frameworks/{{ framework.id }}/delete{{ query }}"
+        data-confirm-name="{{ framework.name }}"
+        hx-disabled-elt="find button"
+      >
+        <input type="hidden" name="next" value="{{ path }}" />
+        <button class="btn-warning btn-small">DELETE</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  <div class="p-4">
+    <span>{{ frameworks | length }} framework{% if frameworks | length != 1 %}s{% endif %} loaded</span>
+  </div>
+</section>

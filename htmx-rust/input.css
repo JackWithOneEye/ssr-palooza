@@ -1,30 +1,93 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source("./templates");
 
-@layer components {
-  .btn-primary {
-    @apply rounded-sm px-4 py-2 bg-sky-500 hover:bg-sky-600
-  }
-  .btn-secondary {
-    @apply rounded-sm px-4 py-2 text-sky-500 border border-sky-500 hover:text-sky-600 hover:border-sky-600
-  }
-  .btn-warning {
-    @apply rounded-sm px-4 py-2 border border-red-400 text-red-400 hover:border-red-500 hover:text-red-500
-  }
-  .card {
-    @apply w-full bg-white border border-gray-200 rounded-lg shadow dark:bg-gray-900 dark:border-gray-700;
+/*
+  Tailwind CSS v4 changed the default border color to `currentcolor` and the
+  button cursor to `default`. These styles keep the v3 look.
+*/
+@layer base {
+  :root {
+    color-scheme: light dark;
   }
 
-  .panel-header {
-    @apply mb-2 pb-1 border-b-4 border-transparent text-2xl font-bold tracking-tight text-gray-900 dark:text-white
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
   }
 }
 
-[data-panel-depth="0"] .panel-header {
-  @apply border-sky-500
+@utility btn-primary {
+  @apply rounded-xs px-4 py-2 bg-sky-500 text-slate-950 hover:bg-sky-600 disabled:opacity-50;
 }
 
-#breadcrumbs > span:last-child {
-  @apply font-bold cursor-default pointer-events-none
+@utility btn-secondary {
+  @apply rounded-xs px-4 py-2 text-sky-700 border border-sky-700 hover:text-sky-800 hover:border-sky-800 dark:text-sky-400 dark:border-sky-400 dark:hover:text-sky-300 dark:hover:border-sky-300 disabled:opacity-50;
+}
+
+@utility btn-warning {
+  @apply rounded-xs px-4 py-2 border border-red-700 text-red-700 hover:border-red-800 hover:text-red-800 dark:border-red-400 dark:text-red-400 dark:hover:border-red-500 dark:hover:text-red-500 disabled:opacity-50;
+}
+
+@utility btn-small {
+  @apply px-2 py-1 text-sm;
+}
+
+@utility card {
+  @apply w-full max-w-(--breakpoint-md) flex-1 flex flex-col bg-white border border-gray-200 rounded-lg shadow-sm dark:bg-gray-900 dark:border-gray-700;
+}
+
+@utility panel-header {
+  @apply mb-2 pb-1 border-b-4 border-transparent text-2xl font-bold tracking-tight text-gray-900 outline-none dark:text-white;
+}
+
+@utility field {
+  @apply p-1 border-solid border rounded-md border-black dark:border-white;
+}
+
+@utility input {
+  @apply p-1 border-solid border rounded-md border-black bg-white hover:bg-gray-50 focus:bg-gray-50 dark:border-white dark:bg-slate-800 dark:hover:bg-slate-700 dark:focus:bg-slate-700;
+}
+
+@utility menu-item {
+  @apply border-l-4 border-transparent has-aria-[current=page]:border-sky-500 hover:bg-gray-100 dark:hover:bg-gray-700;
+}
+
+main > section:last-child .panel-header {
+  @apply border-sky-500;
+}
+
+.breadcrumbs {
+  @apply flex-none flex gap-4 p-4 overflow-auto;
+}
+
+.breadcrumbs a {
+  @apply hover:underline;
+}
+
+.breadcrumbs [aria-current="page"] {
+  @apply font-bold;
+}
+
+.menu {
+  translate: -100% 0;
+  transition:
+    translate 400ms,
+    overlay 400ms allow-discrete,
+    display 400ms allow-discrete;
+}
+
+.menu[open] {
+  translate: 0 0;
+}
+
+@starting-style {
+  .menu[open] {
+    translate: -100% 0;
+  }
 }

@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+
+{% block breadcrumbs %}
+<nav aria-label="Breadcrumbs" class="breadcrumbs">
+  <a href="/dashboard">Home</a>
+  <span aria-hidden="true">&gt;</span>
+  {% if panel == "list" %}
+  <span aria-current="page">Frameworks</span>
+  {% else %}
+  <a href="/frameworks{{ query }}">Frameworks</a>
+  <span aria-hidden="true">&gt;</span>
+  <span aria-current="page">{{ title }}</span>
+  {% endif %}
+</nav>
+{% endblock breadcrumbs %}
+
+{% block main %}
+{% include "frameworks/list.html" %}
+{% if panel == "detail" %}
+{% include "frameworks/detail.html" %}
+{% elif panel == "edit" or panel == "new" %}
+{% include "frameworks/form.html" %}
+{% elif panel == "filter" %}
+{% include "frameworks/filter.html" %}
+{% elif panel == "not_found" %}
+<section aria-label="Not found" class="card">
+  <div class="flex items-center gap-4 p-4">
+    <h2 class="panel-header" tabindex="-1" autofocus>Not found</h2>
+  </div>
+  <p class="flex-1 px-4">Framework not found</p>
+  <div class="flex justify-end p-4">
+    <a class="btn-secondary" href="/frameworks{{ query }}">BACK</a>
+  </div>
+</section>
+{% endif %}
+{% endblock main %}
+
+{% block dialogs %}
+<dialog
+  id="confirm-delete"
+  aria-labelledby="confirm-delete-title"
+  class="m-auto p-0 bg-transparent text-gray-900 dark:text-white backdrop:bg-gray-900/50 dark:backdrop:bg-gray-900/80"
+>
+  <form method="dialog" class="flex flex-col p-4 min-h-[250px] min-w-[500px] rounded-lg bg-white dark:bg-gray-900">
+    <h2 id="confirm-delete-title" class="w-fit mb-2 pb-1 border-b-4 border-sky-500 text-2xl font-bold tracking-tight">Delete framework?</h2>
+    <p class="flex-1 py-4">Delete <strong data-confirm-name></strong>?</p>
+    <div class="flex justify-end gap-4">
+      <button class="btn-warning" value="delete">Delete</button>
+      <button class="btn-primary" value="cancel" autofocus>Cancel</button>
+    </div>
+  </form>
+</dialog>
+{% endblock dialogs %}

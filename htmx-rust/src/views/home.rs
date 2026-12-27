@@ -1,36 +1,27 @@
-use super::Layout;
-use crate::templates::TEMPLATES;
+use super::{AppError, Section, render};
 use axum::{
-    http::HeaderMap,
-    response::{Html, IntoResponse, Redirect},
+    http::StatusCode,
+    response::{IntoResponse, Redirect, Response},
 };
-use tera::Context;
 
-#[axum::debug_handler]
 pub async fn home() -> impl IntoResponse {
-    Redirect::permanent("/dashboard")
+    Redirect::to("/dashboard")
 }
 
-#[axum::debug_handler]
-pub async fn menu() -> impl IntoResponse {
-    Html(TEMPLATES.render("menu.html", &Context::new()).unwrap())
+pub async fn dashboard() -> Result<Response, AppError> {
+    render(
+        "dashboard.html",
+        &Section {
+            section: "dashboard",
+        },
+        StatusCode::OK,
+    )
 }
 
-#[axum::debug_handler]
-pub async fn dashboard(headers: HeaderMap) -> impl IntoResponse {
-    let context = Context::new();
-    match headers.get("HX-Request") {
-        Some(_) => Html(TEMPLATES.render("dashboard.html", &context).unwrap()),
-        None => Html(
-            TEMPLATES
-                .render(
-                    "layout.html",
-                    &Context::from_serialize(Layout {
-                        deep_link_path: "dashboard",
-                    })
-                    .unwrap(),
-                )
-                .unwrap(),
-        ),
-    }
+pub async fn not_found() -> Result<Response, AppError> {
+    render(
+        "not-found.html",
+        &Section { section: "" },
+        StatusCode::NOT_FOUND,
+    )
 }

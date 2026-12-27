@@ -1,69 +1,43 @@
-import htmx from 'htmx.org/dist/htmx';
-import _hyperscript from 'hyperscript.org/dist/_hyperscript';
+import htmx from "htmx.org";
 
-window.htmx = htmx;
-window._hyperscript = _hyperscript;
-_hyperscript.browserInit();
+// The server renders every page in full, so Back and Forward fetch it again instead of
+// restoring a stale copy, and pages for "not found" and invalid input are swapped like others.
+htmx.config.historyCacheSize = 0;
+htmx.config.responseHandling = [
+  { code: "204", swap: false },
+  { code: "[23]..", swap: true },
+  { code: "404|422", swap: true },
+  { code: "[45]..", swap: false, error: true },
+];
 
-htmx.defineExtension('checkbox-enc', {
-  encodeParameters: function (xhr, parameters, elt) {
-    const cbs = elt.querySelectorAll('input[type=checkbox]');
-    cbs.forEach((cb) => {
-      if (cb.name) {
-        parameters[cb.name] = cb.checked === true;
-      }
-    });
+document.addEventListener("click", (event) => {
+  const opener = event.target.closest("[data-show-modal]");
+  if (opener) {
+    document.getElementById(opener.dataset.showModal).showModal();
+  } else if (event.target instanceof HTMLDialogElement) {
+    // A click on the backdrop.
+    event.target.close();
   }
 });
 
-htmx.on('htmx:afterOnLoad',
-  /** @param {CustomEvent<{xhr: XMLHttpRequest}>} */
-  function ({ detail: { xhr } }) {
-    const header = xhr.getResponseHeader("HX-Navigate")
-    if (!header) {
-      return;
-    }
-    /** @type {{path: string; routerElt?: string; silent?: boolean}} */
-    const nav = JSON.parse(header);
-    if (!nav.path) {
-      return;
-    }
-    const target = (nav.routerElt && document.querySelector(nav.routerElt)) || document.body;
-    if (target) {
-      target.dispatchEvent(new CustomEvent('navigate', {
-        detail: { path: nav.path, silent: nav.silent }
-      }));
-    }
-  });
-
-customElements.define('on-lifecycle-event', class extends HTMLDivElement {
-  connectedCallback() {
-    if (this.hasAttribute('_')) {
-      this.addEventListener('load', function () {
-        this.dispatchEvent(new CustomEvent('init'));
-      }, { once: true });
-      return
-    }
-    this.dispatchEvent(new CustomEvent('init'));
+document.addEventListener("htmx:confirm", (event) => {
+  const { elt, issueRequest } = event.detail;
+  const name = elt.dataset.confirmName;
+  if (name === undefined) {
+    return;
   }
-
-  disconnectedCallback() {
-    this.dispatchEvent(new CustomEvent('destroy'));
-  }
-}, { extends: 'div' });
-
-class WorkflowService {
-  constructor() {
-    /** @type {string} */
-    this.__current = '';
-  }
-
-  get current() {
-    return this.__current;
-  }
-
-  set current(c) {
-    this.__current = c;
-  }
-}
-
+  event.preventDefault();
+  const dialog = document.getElementById("confirm-delete");
+  dialog.querySelector("[data-confirm-name]").textContent = name;
+  dialog.returnValue = "";
+  dialog.addEventListener(
+    "close",
+    () => {
+      if (dialog.returnValue === "delete") {
+        issueRequest(true);
+      }
+    },
+    { once: true },
+  );
+  dialog.showModal();
+});

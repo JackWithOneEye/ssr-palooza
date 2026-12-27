@@ -1,0 +1,78 @@
+<section aria-label="{{ title }}" class="card">
+  <div class="flex items-center gap-4 p-4">
+    <h2 class="panel-header" tabindex="-1" autofocus>
+      {% if panel == "edit" %}{{ framework.name }}{% else %}New Framework{% endif %}
+    </h2>
+  </div>
+  {% if panel == "edit" %}
+  {% set action = "/frameworks/" ~ framework.id ~ "/edit" %}
+  {% set cancel = "/frameworks/" ~ framework.id %}
+  {% else %}
+  {% set action = "/frameworks/new" %}
+  {% set cancel = "/frameworks" %}
+  {% endif %}
+  <form
+    class="flex flex-col flex-1"
+    method="post"
+    action="{{ action }}{{ query }}"
+    hx-disabled-elt="#framework-save, #framework-delete"
+  >
+    <div class="flex flex-col flex-1 gap-6 px-4 overflow-auto">
+      <div class="flex flex-col justify-between gap-2">
+        <label for="framework-name" class="font-semibold">Name</label>
+        <input
+          class="input"
+          id="framework-name"
+          name="name"
+          type="text"
+          autocomplete="off"
+          required
+          value="{{ form.name }}"
+        />
+      </div>
+      <div class="flex flex-col justify-between gap-2">
+        <label for="framework-description" class="font-semibold">Description</label>
+        <textarea
+          class="input resize-none"
+          id="framework-description"
+          name="description"
+          rows="4"
+          required
+        >{{ form.description }}</textarea>
+      </div>
+      <div class="flex flex-row items-center gap-4 text-xl">
+        <input
+          id="framework-is-poop"
+          name="is_poop"
+          class="w-8 h-8 cursor-pointer"
+          type="checkbox"
+          {% if form.is_poop %}checked{% endif %}
+        />
+        <label for="framework-is-poop" class="font-semibold">&#x1F4A9;?</label>
+      </div>
+      {% if error %}
+      <p role="alert" class="text-red-700 dark:text-red-400">Name and description are required.</p>
+      {% endif %}
+    </div>
+    <div class="flex justify-end gap-4 p-4">
+      {% if panel == "edit" %}
+      <div class="flex-1">
+        <button id="framework-delete" class="btn-warning" form="framework-delete-form">DELETE</button>
+      </div>
+      {% endif %}
+      <a class="btn-secondary" href="{{ cancel }}{{ query }}">CANCEL</a>
+      <button id="framework-save" class="btn-primary">SAVE</button>
+    </div>
+  </form>
+  {% if panel == "edit" %}
+  <form
+    id="framework-delete-form"
+    method="post"
+    action="/frameworks/{{ framework.id }}/delete{{ query }}"
+    data-confirm-name="{{ framework.name }}"
+    hx-disabled-elt="#framework-save, #framework-delete"
+  >
+    <input type="hidden" name="next" value="{{ path }}" />
+  </form>
+  {% endif %}
+</section>

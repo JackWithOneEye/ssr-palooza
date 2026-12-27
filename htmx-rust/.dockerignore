@@ -1,0 +1,6 @@
+target
+node_modules
+static
+Dockerfile
+.dockerignore
+README.md

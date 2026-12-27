@@ -1,25 +1,20 @@
 {
   "name": "ssr-htmx-workflow",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "packageManager": "pnpm@12.27.0",
   "scripts": {
-    "build:all": "esbuild index=scripts/index.js extensions=scripts/extensions.js --bundle --minify --outdir=static && npx tailwindcss -i input.css -o static/output.css",
-    "build:js": "esbuild index=scripts/index.js extensions=scripts/extensions.js --bundle --outdir=static",
-    "tailwind:watch": "npx tailwindcss -i input.css -o static/output.css --watch",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:all": "esbuild scripts/index.js --bundle --minify --outdir=static && tailwindcss -i input.css -o static/output.css --minify",
+    "build:js": "esbuild scripts/index.js --bundle --outdir=static",
+    "tailwind:watch": "tailwindcss -i input.css -o static/output.css --watch"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
   "dependencies": {
-    "htmx.org": "^1.9.3",
-    "hyperscript.org": "^0.9.9",
-    "idiomorph": "^0.0.8"
+    "htmx.org": "^2.0.11"
   },
   "devDependencies": {
-    "esbuild": "^0.18.11",
-    "jsdoc": "^4.0.2",
-    "tailwindcss": "^3.3.2"
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5"
   }
 }

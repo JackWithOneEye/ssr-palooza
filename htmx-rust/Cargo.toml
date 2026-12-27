@@ -1,16 +1,12 @@
 [package]
 name = "ssr-htmx-workflow"
 version = "0.1.0"
-edition = "2021"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+edition = "2024"
 
 [dependencies]
-anyhow = "1.0.72"
-axum = { version = "0.6.18", features = ["macros"] }
-futures = "0.3.28"
-serde = { version = "1.0.169", features = ["serde_derive"] }
-tera = "1.19.0"
-tokio = { version = "1.29.1", features = ["full"] }
-tower-http = { version = "0.4.1", features = ["fs", "trace"] }
-uuid = { version = "1.4.0", features = ["serde", "v4"] }
+axum = "0.8.9"
+serde = { version = "1.0.230", features = ["derive"] }
+sqlx = { version = "0.9.1", default-features = false, features = ["derive", "postgres", "runtime-tokio"] }
+tera = { version = "2.4.0", features = ["glob_fs"] }
+tokio = { version = "1.55.0", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower-http = { version = "0.7.1", features = ["fs"] }

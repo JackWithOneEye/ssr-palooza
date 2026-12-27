@@ -1,0 +1,37 @@
+<section aria-label="Filter" class="card">
+  <div class="flex items-center gap-4 p-4">
+    <h2 class="panel-header" tabindex="-1" autofocus>Filter</h2>
+  </div>
+  <form class="flex flex-col flex-1" method="get" action="/frameworks/filter">
+    <div class="flex flex-col flex-1 gap-6 px-4 overflow-auto">
+      <div class="flex flex-col justify-between gap-2">
+        <label for="filter-order-by" class="font-semibold">Order by</label>
+        <select class="input" id="filter-order-by" name="orderBy">
+          <option value="id" {% if filter.order_by_id %}selected{% endif %}>ID</option>
+          <option value="name" {% if not filter.order_by_id %}selected{% endif %}>Name</option>
+        </select>
+      </div>
+      <div class="flex flex-col justify-between gap-2">
+        <label for="filter-name" class="font-semibold">Name</label>
+        <input class="input" id="filter-name" name="name" type="text" autocomplete="off" value="{{ filter.name }}" />
+      </div>
+      <div class="flex flex-col justify-between gap-2">
+        <label for="filter-description" class="font-semibold">Description</label>
+        <input class="input" id="filter-description" name="description" type="text" autocomplete="off" value="{{ filter.description }}" />
+      </div>
+      <div class="flex flex-col justify-between gap-2">
+        <label for="filter-is-poop" class="font-semibold">&#x1F4A9;?</label>
+        <select class="input" id="filter-is-poop" name="isPoop">
+          <option value="">-</option>
+          <option value="true" {% if filter.is_poop == true %}selected{% endif %}>yes</option>
+          <option value="false" {% if filter.is_poop == false %}selected{% endif %}>no</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex justify-end gap-4 p-4">
+      <button class="btn-secondary" form="filter-reset">RESET</button>
+      <button class="btn-primary">SUBMIT</button>
+    </div>
+  </form>
+  <form id="filter-reset" method="get" action="/frameworks/filter"></form>
+</section>
